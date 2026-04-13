@@ -1,0 +1,1020 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TOEIC単語クイズ</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --sub: #1f2937;
+      --text: #e5e7eb;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #22c55e;
+      --danger: #f87171;
+      --warn: #fbbf24;
+      --border: rgba(255,255,255,.08);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: linear-gradient(180deg, #020617 0%, #0f172a 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    .wrap {
+      width: min(1000px, calc(100% - 24px));
+      margin: 24px auto 48px;
+    }
+    .hero, .panel, .question-card, .review-card, .setting-card, .mistake-item {
+      background: rgba(17, 24, 39, .92);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: 0 12px 40px rgba(0,0,0,.25);
+      backdrop-filter: blur(8px);
+    }
+    .hero {
+      padding: 22px;
+      margin-bottom: 16px;
+    }
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(24px, 4vw, 34px);
+    }
+    .hero p { margin: 0; color: var(--muted); line-height: 1.7; }
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .pill {
+      background: rgba(56,189,248,.12);
+      color: #bae6fd;
+      border: 1px solid rgba(56,189,248,.25);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+    .panel {
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .tab {
+      border: 1px solid var(--border);
+      background: var(--sub);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 10px 14px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .tab.active {
+      background: rgba(56,189,248,.15);
+      border-color: rgba(56,189,248,.35);
+      color: #e0f2fe;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .grid {
+      display: grid;
+      gap: 16px;
+    }
+    .grid.two {
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    }
+    .setting-card, .review-card, .question-card {
+      padding: 18px;
+    }
+    label {
+      display: block;
+      font-size: 14px;
+      margin: 0 0 6px;
+      color: #cbd5e1;
+      font-weight: 600;
+    }
+    input, select, textarea {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,.04);
+      color: var(--text);
+      outline: none;
+    }
+    input::placeholder, textarea::placeholder { color: #64748b; }
+    textarea { min-height: 90px; resize: vertical; }
+    .form-row { margin-bottom: 14px; }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    button {
+      border: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform .12s ease, opacity .12s ease;
+    }
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+    .primary { background: var(--accent); color: #082f49; }
+    .secondary { background: #1e293b; color: var(--text); border: 1px solid var(--border); }
+    .success { background: var(--accent-2); color: #052e16; }
+    .danger { background: var(--danger); color: #450a0a; }
+    .warning { background: var(--warn); color: #422006; }
+    .small { padding: 8px 10px; font-size: 13px; }
+    .muted { color: var(--muted); }
+    .question-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    .question-no {
+      font-size: 14px;
+      color: #bae6fd;
+      background: rgba(56,189,248,.12);
+      padding: 7px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(56,189,248,.25);
+    }
+    .word {
+      font-size: clamp(30px, 6vw, 48px);
+      font-weight: 800;
+      margin: 12px 0 4px;
+      letter-spacing: .02em;
+    }
+    .pos { color: #cbd5e1; font-size: 14px; }
+    .choices {
+      display: grid;
+      gap: 10px;
+      margin: 18px 0;
+    }
+    .choice {
+      width: 100%;
+      text-align: left;
+      background: rgba(255,255,255,.04);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 13px 14px;
+    }
+    .choice.correct {
+      background: rgba(34,197,94,.16);
+      border-color: rgba(34,197,94,.4);
+    }
+    .choice.wrong {
+      background: rgba(248,113,113,.14);
+      border-color: rgba(248,113,113,.4);
+    }
+    .feedback {
+      padding: 14px;
+      border-radius: 14px;
+      line-height: 1.75;
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--border);
+      margin-top: 14px;
+    }
+    .feedback strong { color: #f8fafc; }
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .stat {
+      background: rgba(255,255,255,.04);
+      border: 1px solid var(--border);
+      padding: 14px;
+      border-radius: 14px;
+    }
+    .stat .label { color: var(--muted); font-size: 13px; margin-bottom: 4px; }
+    .stat .value { font-size: 28px; font-weight: 800; }
+    .mistake-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 14px;
+    }
+    .mistake-item {
+      padding: 14px;
+    }
+    .mistake-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .mistake-word { font-size: 22px; font-weight: 800; }
+    .mistake-meta { color: var(--muted); font-size: 13px; }
+    .example {
+      margin-top: 8px;
+      color: #dbeafe;
+      background: rgba(59,130,246,.08);
+      border: 1px solid rgba(59,130,246,.18);
+      padding: 10px 12px;
+      border-radius: 12px;
+    }
+    .footer-note {
+      margin-top: 16px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    .hidden { display: none !important; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .badge {
+      display: inline-block;
+      margin-left: 8px;
+      font-size: 12px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(250,204,21,.12);
+      color: #fde68a;
+      border: 1px solid rgba(250,204,21,.25);
+      vertical-align: middle;
+    }
+    @media (max-width: 640px) {
+      .wrap { width: min(1000px, calc(100% - 14px)); margin-top: 14px; }
+      .hero, .panel, .setting-card, .review-card, .question-card { border-radius: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="hero">
+      <h1>TOEIC単語クイズ</h1>
+      <p>
+        TOEIC重要単語の4択クイズを出題し、間違えた単語を保存して復習できる学習サイトです。<br>
+        発音確認のための読み上げ機能付き。バックエンドをつなげれば、ChatGPT経由で新しい問題も生成できます。
+      </p>
+      <div class="status-row">
+        <div class="pill" id="sourceStatus">出題元: ローカル単語帳</div>
+        <div class="pill" id="mistakeStatus">要復習: 0語</div>
+        <div class="pill" id="voiceStatus">音声: 利用確認中</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="tabs">
+        <button class="tab active" data-tab="quiz">クイズ</button>
+        <button class="tab" data-tab="review">復習</button>
+        <button class="tab" data-tab="settings">設定</button>
+      </div>
+    </section>
+
+    <section class="tab-panel active" id="tab-quiz">
+      <div class="grid two">
+        <div class="setting-card">
+          <h2>出題設定</h2>
+          <div class="form-row">
+            <label for="questionCount">問題数</label>
+            <select id="questionCount">
+              <option value="5">5問</option>
+              <option value="10" selected>10問</option>
+              <option value="15">15問</option>
+              <option value="20">20問</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="difficulty">難易度</label>
+            <select id="difficulty">
+              <option value="easy">やさしめ</option>
+              <option value="standard" selected>標準</option>
+              <option value="hard">やや難しめ</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="mode">出題モード</label>
+            <select id="mode">
+              <option value="meaning" selected>英単語 → 日本語の意味</option>
+              <option value="review">間違えた単語から復習</option>
+            </select>
+          </div>
+          <div class="btn-row">
+            <button id="startQuizBtn" class="primary">クイズ開始</button>
+            <button id="generateFromAiBtn" class="secondary">ChatGPTで生成</button>
+            <button id="speakCurrentBtn" class="warning">単語を読み上げ</button>
+          </div>
+          <div class="footer-note">
+            「ChatGPTで生成」は設定タブのバックエンドURLが入っている時に使えます。未設定時はローカル単語帳に切り替わります。
+          </div>
+        </div>
+
+        <div class="review-card">
+          <h2>今回の進行状況</h2>
+          <div class="stats">
+            <div class="stat"><div class="label">正解数</div><div class="value" id="correctCount">0</div></div>
+            <div class="stat"><div class="label">不正解数</div><div class="value" id="wrongCount">0</div></div>
+            <div class="stat"><div class="label">残り問題</div><div class="value" id="remainingCount">0</div></div>
+          </div>
+          <p class="muted">間違えた単語は自動で保存され、復習タブに蓄積されます。</p>
+        </div>
+      </div>
+
+      <div class="question-card" style="margin-top: 16px;">
+        <div id="emptyState">
+          <h2>まだクイズを開始していません</h2>
+          <p class="muted">「クイズ開始」または「ChatGPTで生成」を押すと出題されます。</p>
+        </div>
+
+        <div id="questionArea" class="hidden">
+          <div class="question-top">
+            <div class="question-no" id="questionNo">1 / 10</div>
+            <div class="btn-row">
+              <button id="speakWordBtn" class="secondary small">単語</button>
+              <button id="speakExampleBtn" class="secondary small">例文</button>
+            </div>
+          </div>
+          <div class="word" id="currentWord">negotiate</div>
+          <div class="pos" id="currentPos">verb</div>
+          <div class="muted" id="promptText">この単語の意味として最も近いものを選んでください。</div>
+          <div class="choices" id="choices"></div>
+          <div class="feedback hidden" id="feedback"></div>
+          <div class="btn-row" style="margin-top: 14px;">
+            <button id="nextBtn" class="primary hidden">次の問題へ</button>
+            <button id="restartBtn" class="secondary hidden">もう一度解く</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-review">
+      <div class="review-card">
+        <h2>間違えた単語の復習</h2>
+        <div class="btn-row" style="margin-bottom: 14px;">
+          <button id="reviewQuizBtn" class="success">保存した苦手単語で復習クイズ</button>
+          <button id="exportMistakesBtn" class="secondary">苦手単語を書き出し</button>
+          <button id="clearMistakesBtn" class="danger">苦手単語を全削除</button>
+        </div>
+        <div id="mistakeList" class="mistake-list"></div>
+        <p id="noMistakes" class="muted">まだ保存された苦手単語はありません。</p>
+      </div>
+    </section>
+
+    <section class="tab-panel" id="tab-settings">
+      <div class="grid two">
+        <div class="setting-card">
+          <h2>ChatGPT連携設定</h2>
+          <div class="form-row">
+            <label for="backendUrl">バックエンドURL</label>
+            <input id="backendUrl" type="text" placeholder="例: http://localhost:3000/api/quiz" />
+          </div>
+          <div class="form-row">
+            <label for="modelName">モデル名（任意）</label>
+            <input id="modelName" type="text" placeholder="例: 利用可能なモデル名" />
+          </div>
+          <div class="form-row">
+            <label for="extraPrompt">追加プロンプト（任意）</label>
+            <textarea id="extraPrompt" placeholder="例: ビジネス頻出語を優先。TOEIC600〜730レベル中心。"></textarea>
+          </div>
+          <div class="btn-row">
+            <button id="saveSettingsBtn" class="primary">設定を保存</button>
+            <button id="testConnectionBtn" class="secondary">接続テスト</button>
+          </div>
+          <div class="footer-note">
+            安全のため、OpenAI APIキーはこのHTMLには入れません。自分のサーバー側で環境変数として管理してください。
+          </div>
+        </div>
+
+        <div class="setting-card">
+          <h2>音声設定</h2>
+          <div class="form-row">
+            <label for="voiceSelect">英語音声</label>
+            <select id="voiceSelect"></select>
+          </div>
+          <div class="form-row">
+            <label for="speechRate">読み上げ速度</label>
+            <input id="speechRate" type="range" min="0.6" max="1.2" step="0.1" value="0.9" />
+            <div class="muted">現在: <span id="speechRateValue">0.9</span></div>
+          </div>
+          <div class="btn-row">
+            <button id="testVoiceBtn" class="warning">音声テスト</button>
+          </div>
+          <div class="footer-note">
+            ブラウザの音声合成を使います。端末によって使える英語音声の種類が異なります。
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEYS = {
+      mistakes: 'toeic-mistakes-v1',
+      settings: 'toeic-settings-v1'
+    };
+
+    const TOEIC_WORDS = [
+      { word: 'negotiate', meaning: '交渉する', pos: 'verb', example: 'They negotiated a better price with the supplier.' },
+      { word: 'deadline', meaning: '締め切り', pos: 'noun', example: 'The application deadline is next Friday.' },
+      { word: 'shipment', meaning: '出荷', pos: 'noun', example: 'The shipment will arrive by noon tomorrow.' },
+      { word: 'invoice', meaning: '請求書', pos: 'noun', example: 'Please send the invoice to the accounting department.' },
+      { word: 'approve', meaning: '承認する', pos: 'verb', example: 'The manager approved the budget proposal.' },
+      { word: 'efficient', meaning: '効率的な', pos: 'adjective', example: 'We need a more efficient filing system.' },
+      { word: 'schedule', meaning: '予定を組む', pos: 'verb', example: 'We scheduled the meeting for Monday morning.' },
+      { word: 'conference', meaning: '会議', pos: 'noun', example: 'She attended an international business conference.' },
+      { word: 'postpone', meaning: '延期する', pos: 'verb', example: 'They postponed the launch due to bad weather.' },
+      { word: 'available', meaning: '利用可能な', pos: 'adjective', example: 'The report is available on the shared drive.' },
+      { word: 'register', meaning: '登録する', pos: 'verb', example: 'All participants must register online in advance.' },
+      { word: 'department', meaning: '部署', pos: 'noun', example: 'The sales department exceeded its target this month.' },
+      { word: 'maintenance', meaning: '保守、点検', pos: 'noun', example: 'The system is under maintenance tonight.' },
+      { word: 'refund', meaning: '返金', pos: 'noun', example: 'Customers can request a refund within seven days.' },
+      { word: 'candidate', meaning: '候補者', pos: 'noun', example: 'The company interviewed three candidates yesterday.' },
+      { word: 'temporary', meaning: '一時的な', pos: 'adjective', example: 'This is a temporary solution to the problem.' },
+      { word: 'recommend', meaning: '勧める', pos: 'verb', example: 'I recommend taking the earlier train.' },
+      { word: 'branch', meaning: '支店', pos: 'noun', example: 'He was transferred to the Osaka branch.' },
+      { word: 'equipment', meaning: '設備、機器', pos: 'noun', example: 'The new equipment improved production speed.' },
+      { word: 'contract', meaning: '契約', pos: 'noun', example: 'Both parties signed the contract yesterday.' },
+      { word: 'purchase', meaning: '購入する', pos: 'verb', example: 'The company purchased new office chairs.' },
+      { word: 'client', meaning: '顧客', pos: 'noun', example: 'We met a potential client this afternoon.' },
+      { word: 'confirm', meaning: '確認する', pos: 'verb', example: 'Please confirm your reservation by email.' },
+      { word: 'delay', meaning: '遅れ', pos: 'noun', example: 'There was a delay in the delivery process.' },
+      { word: 'annual', meaning: '年次の', pos: 'adjective', example: 'The annual report was published in March.' },
+      { word: 'facility', meaning: '施設', pos: 'noun', example: 'The manufacturing facility operates 24 hours a day.' },
+      { word: 'reliable', meaning: '信頼できる', pos: 'adjective', example: 'We are looking for a reliable supplier.' },
+      { word: 'arrangement', meaning: '手配、調整', pos: 'noun', example: 'Travel arrangements were completed last week.' },
+      { word: 'assignment', meaning: '割り当て、任務', pos: 'noun', example: 'Her first assignment is to update the website.' },
+      { word: 'respond', meaning: '返答する', pos: 'verb', example: 'Please respond to the survey by Friday.' },
+      { word: 'presentation', meaning: 'プレゼンテーション', pos: 'noun', example: 'His presentation impressed the board members.' },
+      { word: 'reschedule', meaning: '日程を変更する', pos: 'verb', example: 'We need to reschedule the interview.' },
+      { word: 'warehouse', meaning: '倉庫', pos: 'noun', example: 'The products are stored in a nearby warehouse.' },
+      { word: 'supervisor', meaning: '監督者、上司', pos: 'noun', example: 'Ask your supervisor for final approval.' },
+      { word: 'receipt', meaning: '領収書、受領書', pos: 'noun', example: 'Keep the receipt for reimbursement.' },
+      { word: 'promotion', meaning: '昇進、販促', pos: 'noun', example: 'She received a promotion last month.' },
+      { word: 'reserve', meaning: '予約する', pos: 'verb', example: 'We reserved a table for six people.' },
+      { word: 'mandatory', meaning: '義務的な', pos: 'adjective', example: 'Attendance at the safety seminar is mandatory.' },
+      { word: 'policy', meaning: '方針、規定', pos: 'noun', example: 'Please review the company travel policy.' },
+      { word: 'estimate', meaning: '見積もり', pos: 'noun', example: 'The contractor provided a cost estimate.' },
+      { word: 'expand', meaning: '拡大する', pos: 'verb', example: 'The company plans to expand into Asia.' },
+      { word: 'inventory', meaning: '在庫', pos: 'noun', example: 'We check inventory every Monday morning.' },
+      { word: 'qualified', meaning: '資格のある', pos: 'adjective', example: 'Only qualified applicants will be contacted.' },
+      { word: 'appointment', meaning: '予約、約束', pos: 'noun', example: 'She has a dentist appointment at three.' },
+      { word: 'replace', meaning: '交換する', pos: 'verb', example: 'We replaced the damaged parts immediately.' },
+      { word: 'revenue', meaning: '収益', pos: 'noun', example: 'The company reported higher revenue this quarter.' },
+      { word: 'submit', meaning: '提出する', pos: 'verb', example: 'Please submit the form before noon.' },
+      { word: 'proposal', meaning: '提案書', pos: 'noun', example: 'The proposal includes detailed cost projections.' },
+      { word: 'implement', meaning: '実施する', pos: 'verb', example: 'The team implemented a new training program.' },
+      { word: 'complaint', meaning: '苦情', pos: 'noun', example: 'Customer complaints decreased after the update.' },
+      { word: 'distribute', meaning: '配布する', pos: 'verb', example: 'We will distribute the materials after lunch.' },
+      { word: 'frequently', meaning: '頻繁に', pos: 'adverb', example: 'This machine is frequently inspected for safety.' },
+      { word: 'merchandise', meaning: '商品', pos: 'noun', example: 'New merchandise arrived this morning.' },
+      { word: 'sufficient', meaning: '十分な', pos: 'adjective', example: 'We have sufficient time to finish the task.' },
+      { word: 'compensation', meaning: '補償、報酬', pos: 'noun', example: 'The package includes bonus compensation.' },
+      { word: 'arrive', meaning: '到着する', pos: 'verb', example: 'The guests will arrive around six o’clock.' },
+      { word: 'venue', meaning: '会場', pos: 'noun', example: 'The event venue changed at the last minute.' },
+      { word: 'process', meaning: '処理する', pos: 'verb', example: 'It takes two days to process the application.' },
+      { word: 'observe', meaning: '観察する、守る', pos: 'verb', example: 'All visitors must observe the safety rules.' },
+      { word: 'outstanding', meaning: '未払いの、際立った', pos: 'adjective', example: 'There are several outstanding invoices to review.' },
+      { word: 'notify', meaning: '通知する', pos: 'verb', example: 'Please notify us of any schedule changes.' },
+      { word: 'retail', meaning: '小売り', pos: 'noun', example: 'She worked in retail before joining the bank.' },
+      { word: 'inspect', meaning: '点検する', pos: 'verb', example: 'Engineers inspected the site before construction.' },
+      { word: 'bilingual', meaning: '二言語を話せる', pos: 'adjective', example: 'We prefer bilingual candidates for this role.' },
+      { word: 'consume', meaning: '消費する', pos: 'verb', example: 'This device consumes less electricity than older models.' },
+      { word: 'brochure', meaning: 'パンフレット', pos: 'noun', example: 'The hotel brochure lists all room options.' },
+      { word: 'agenda', meaning: '議題', pos: 'noun', example: 'The agenda was sent to all attendees yesterday.' },
+      { word: 'access', meaning: 'アクセスする', pos: 'verb', example: 'Employees can access the file remotely.' },
+      { word: 'launch', meaning: '開始する、発売する', pos: 'verb', example: 'The company will launch the product in June.' },
+      { word: 'enhance', meaning: '高める', pos: 'verb', example: 'The update will enhance security features.' },
+      { word: 'admission', meaning: '入場、入学', pos: 'noun', example: 'Admission is free for children under six.' },
+      { word: 'authorize', meaning: '許可する', pos: 'verb', example: 'Only managers can authorize overtime.' },
+      { word: 'reminder', meaning: '念押し、通知', pos: 'noun', example: 'This email is a reminder about tomorrow’s meeting.' }
+    ];
+
+    const state = {
+      questions: [],
+      currentIndex: 0,
+      correct: 0,
+      wrong: 0,
+      answered: false,
+      source: 'local',
+      mistakes: loadMistakes(),
+      settings: loadSettings(),
+      voices: []
+    };
+
+    const els = {
+      sourceStatus: document.getElementById('sourceStatus'),
+      mistakeStatus: document.getElementById('mistakeStatus'),
+      voiceStatus: document.getElementById('voiceStatus'),
+      questionCount: document.getElementById('questionCount'),
+      difficulty: document.getElementById('difficulty'),
+      mode: document.getElementById('mode'),
+      startQuizBtn: document.getElementById('startQuizBtn'),
+      generateFromAiBtn: document.getElementById('generateFromAiBtn'),
+      speakCurrentBtn: document.getElementById('speakCurrentBtn'),
+      correctCount: document.getElementById('correctCount'),
+      wrongCount: document.getElementById('wrongCount'),
+      remainingCount: document.getElementById('remainingCount'),
+      emptyState: document.getElementById('emptyState'),
+      questionArea: document.getElementById('questionArea'),
+      questionNo: document.getElementById('questionNo'),
+      currentWord: document.getElementById('currentWord'),
+      currentPos: document.getElementById('currentPos'),
+      promptText: document.getElementById('promptText'),
+      choices: document.getElementById('choices'),
+      feedback: document.getElementById('feedback'),
+      nextBtn: document.getElementById('nextBtn'),
+      restartBtn: document.getElementById('restartBtn'),
+      speakWordBtn: document.getElementById('speakWordBtn'),
+      speakExampleBtn: document.getElementById('speakExampleBtn'),
+      mistakeList: document.getElementById('mistakeList'),
+      noMistakes: document.getElementById('noMistakes'),
+      reviewQuizBtn: document.getElementById('reviewQuizBtn'),
+      exportMistakesBtn: document.getElementById('exportMistakesBtn'),
+      clearMistakesBtn: document.getElementById('clearMistakesBtn'),
+      backendUrl: document.getElementById('backendUrl'),
+      modelName: document.getElementById('modelName'),
+      extraPrompt: document.getElementById('extraPrompt'),
+      saveSettingsBtn: document.getElementById('saveSettingsBtn'),
+      testConnectionBtn: document.getElementById('testConnectionBtn'),
+      voiceSelect: document.getElementById('voiceSelect'),
+      speechRate: document.getElementById('speechRate'),
+      speechRateValue: document.getElementById('speechRateValue'),
+      testVoiceBtn: document.getElementById('testVoiceBtn')
+    };
+
+    init();
+
+    function init() {
+      bindTabs();
+      hydrateSettings();
+      bindEvents();
+      updateStatus();
+      renderMistakes();
+      loadVoices();
+      if ('speechSynthesis' in window) {
+        els.voiceStatus.textContent = '音声: 利用可能';
+      } else {
+        els.voiceStatus.textContent = '音声: このブラウザでは未対応';
+      }
+    }
+
+    function bindTabs() {
+      document.querySelectorAll('.tab').forEach(tab => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+          document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+          tab.classList.add('active');
+          document.getElementById(`tab-${tab.dataset.tab}`).classList.add('active');
+        });
+      });
+    }
+
+    function bindEvents() {
+      els.startQuizBtn.addEventListener('click', () => startLocalQuiz(false));
+      els.generateFromAiBtn.addEventListener('click', startAiQuiz);
+      els.nextBtn.addEventListener('click', goNext);
+      els.restartBtn.addEventListener('click', () => startLocalQuiz(state.source === 'review'));
+      els.speakCurrentBtn.addEventListener('click', () => speakCurrent('word'));
+      els.speakWordBtn.addEventListener('click', () => speakCurrent('word'));
+      els.speakExampleBtn.addEventListener('click', () => speakCurrent('example'));
+      els.reviewQuizBtn.addEventListener('click', () => {
+        document.querySelector('[data-tab="quiz"]').click();
+        els.mode.value = 'review';
+        startLocalQuiz(true);
+      });
+      els.exportMistakesBtn.addEventListener('click', exportMistakes);
+      els.clearMistakesBtn.addEventListener('click', clearMistakes);
+      els.saveSettingsBtn.addEventListener('click', saveSettingsFromForm);
+      els.testConnectionBtn.addEventListener('click', testConnection);
+      els.speechRate.addEventListener('input', () => {
+        els.speechRateValue.textContent = els.speechRate.value;
+        saveSettingsFromForm(false);
+      });
+      els.testVoiceBtn.addEventListener('click', () => speakText('negotiate, invoice, schedule, revenue'));
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.onvoiceschanged = loadVoices;
+      }
+    }
+
+    function hydrateSettings() {
+      els.backendUrl.value = state.settings.backendUrl || '';
+      els.modelName.value = state.settings.modelName || '';
+      els.extraPrompt.value = state.settings.extraPrompt || '';
+      els.speechRate.value = String(state.settings.speechRate || 0.9);
+      els.speechRateValue.textContent = els.speechRate.value;
+    }
+
+    function loadVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices() || [];
+      state.voices = voices.filter(v => (v.lang || '').toLowerCase().startsWith('en'));
+      els.voiceSelect.innerHTML = '';
+      if (!state.voices.length) {
+        const opt = document.createElement('option');
+        opt.value = '';
+        opt.textContent = '利用可能な英語音声が見つかりません';
+        els.voiceSelect.appendChild(opt);
+        return;
+      }
+      state.voices.forEach((voice, index) => {
+        const opt = document.createElement('option');
+        opt.value = String(index);
+        opt.textContent = `${voice.name} (${voice.lang})${voice.default ? ' / default' : ''}`;
+        els.voiceSelect.appendChild(opt);
+      });
+      if (typeof state.settings.voiceIndex === 'number' && state.voices[state.settings.voiceIndex]) {
+        els.voiceSelect.value = String(state.settings.voiceIndex);
+      }
+    }
+
+    function saveSettingsFromForm(showAlert = true) {
+      state.settings = {
+        backendUrl: els.backendUrl.value.trim(),
+        modelName: els.modelName.value.trim(),
+        extraPrompt: els.extraPrompt.value.trim(),
+        speechRate: Number(els.speechRate.value),
+        voiceIndex: Number(els.voiceSelect.value || 0)
+      };
+      localStorage.setItem(STORAGE_KEYS.settings, JSON.stringify(state.settings));
+      updateStatus();
+      if (showAlert) alert('設定を保存しました。');
+    }
+
+    function updateStatus() {
+      els.sourceStatus.textContent = `出題元: ${state.source === 'ai' ? 'ChatGPT' : state.source === 'review' ? '苦手単語復習' : 'ローカル単語帳'}`;
+      els.mistakeStatus.textContent = `要復習: ${state.mistakes.length}語`;
+      els.correctCount.textContent = state.correct;
+      els.wrongCount.textContent = state.wrong;
+      els.remainingCount.textContent = Math.max(state.questions.length - state.currentIndex - (state.questions.length ? 1 : 0), 0);
+    }
+
+    function loadSettings() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEYS.settings)) || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function loadMistakes() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEYS.mistakes)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveMistakes() {
+      localStorage.setItem(STORAGE_KEYS.mistakes, JSON.stringify(state.mistakes));
+      updateStatus();
+      renderMistakes();
+    }
+
+    function shuffle(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function pickQuestionsFromBank(count, sourceWords) {
+      const bank = shuffle(sourceWords).slice(0, Math.min(count, sourceWords.length));
+      return bank.map(item => {
+        const distractors = shuffle(
+          sourceWords
+            .filter(w => w.word !== item.word)
+            .map(w => w.meaning)
+        ).slice(0, 3);
+        const choices = shuffle([item.meaning, ...distractors]);
+        return {
+          ...item,
+          choices,
+          answerIndex: choices.indexOf(item.meaning),
+          explanation: `${item.word} は「${item.meaning}」という意味です。`
+        };
+      });
+    }
+
+    function startLocalQuiz(reviewOnly = false) {
+      const count = Number(els.questionCount.value);
+      const mode = reviewOnly || els.mode.value === 'review';
+      const sourceWords = mode
+        ? state.mistakes.length
+          ? state.mistakes.map(m => ({ word: m.word, meaning: m.meaning, pos: m.pos, example: m.example }))
+          : []
+        : TOEIC_WORDS;
+
+      if (!sourceWords.length) {
+        alert('復習対象の単語がまだありません。通常クイズで間違えた単語をためてから使ってください。');
+        return;
+      }
+
+      state.source = mode ? 'review' : 'local';
+      state.questions = pickQuestionsFromBank(count, sourceWords);
+      resetProgress();
+      renderQuestion();
+    }
+
+    async function startAiQuiz() {
+      saveSettingsFromForm(false);
+      if (!state.settings.backendUrl) {
+        alert('バックエンドURLが未設定のため、ローカル単語帳で出題します。');
+        startLocalQuiz(false);
+        return;
+      }
+
+      try {
+        els.generateFromAiBtn.disabled = true;
+        els.generateFromAiBtn.textContent = '生成中...';
+        const count = Number(els.questionCount.value);
+        const difficulty = els.difficulty.value;
+        const excluded = state.mistakes.map(m => m.word).slice(-30);
+        const response = await fetch(state.settings.backendUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            count,
+            difficulty,
+            model: state.settings.modelName || undefined,
+            extraPrompt: state.settings.extraPrompt || '',
+            excludeWords: excluded
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        if (!Array.isArray(data.questions) || !data.questions.length) {
+          throw new Error('questions が取得できませんでした');
+        }
+
+        state.source = 'ai';
+        state.questions = normalizeQuestions(data.questions).slice(0, count);
+        resetProgress();
+        renderQuestion();
+      } catch (error) {
+        console.error(error);
+        alert(`ChatGPTからの取得に失敗したため、ローカル単語帳に切り替えます。\n${error.message}`);
+        startLocalQuiz(false);
+      } finally {
+        els.generateFromAiBtn.disabled = false;
+        els.generateFromAiBtn.textContent = 'ChatGPTで生成';
+      }
+    }
+
+    function normalizeQuestions(questions) {
+      return questions.map(q => {
+        const choices = Array.isArray(q.choices) ? q.choices.slice(0, 4) : [];
+        if (choices.length < 4 && q.meaning) {
+          const fill = shuffle(TOEIC_WORDS.filter(w => w.meaning !== q.meaning).map(w => w.meaning)).slice(0, 4 - choices.length);
+          choices.push(...fill);
+        }
+        const finalChoices = shuffle(choices);
+        const answerIndex = typeof q.answerIndex === 'number'
+          ? finalChoices.indexOf(q.choices[q.answerIndex])
+          : finalChoices.indexOf(q.meaning);
+        return {
+          word: q.word,
+          meaning: q.meaning,
+          pos: q.pos || 'word',
+          example: q.example || `${q.word} is often used in business English.`,
+          choices: finalChoices,
+          answerIndex: answerIndex >= 0 ? answerIndex : 0,
+          explanation: q.explanation || `${q.word} は「${q.meaning}」の意味です。`
+        };
+      });
+    }
+
+    function resetProgress() {
+      state.currentIndex = 0;
+      state.correct = 0;
+      state.wrong = 0;
+      state.answered = false;
+      els.emptyState.classList.add('hidden');
+      els.questionArea.classList.remove('hidden');
+      els.restartBtn.classList.add('hidden');
+      updateStatus();
+    }
+
+    function renderQuestion() {
+      const q = state.questions[state.currentIndex];
+      if (!q) {
+        renderFinished();
+        return;
+      }
+
+      state.answered = false;
+      els.feedback.classList.add('hidden');
+      els.feedback.innerHTML = '';
+      els.nextBtn.classList.add('hidden');
+      els.questionNo.textContent = `${state.currentIndex + 1} / ${state.questions.length}`;
+      els.currentWord.textContent = q.word;
+      els.currentPos.textContent = q.pos;
+      els.promptText.textContent = 'この単語の意味として最も近いものを選んでください。';
+      els.choices.innerHTML = '';
+
+      q.choices.forEach((choiceText, index) => {
+        const button = document.createElement('button');
+        button.className = 'choice';
+        button.textContent = `${String.fromCharCode(65 + index)}. ${choiceText}`;
+        button.addEventListener('click', () => answerQuestion(index, button));
+        els.choices.appendChild(button);
+      });
+      updateStatus();
+    }
+
+    function answerQuestion(selectedIndex) {
+      if (state.answered) return;
+      state.answered = true;
+      const q = state.questions[state.currentIndex];
+      const choiceButtons = Array.from(document.querySelectorAll('.choice'));
+      const correctButton = choiceButtons[q.answerIndex];
+      const selectedButton = choiceButtons[selectedIndex];
+      const isCorrect = selectedIndex === q.answerIndex;
+
+      correctButton.classList.add('correct');
+      if (!isCorrect) selectedButton.classList.add('wrong');
+      choiceButtons.forEach(btn => btn.disabled = true);
+
+      if (isCorrect) {
+        state.correct += 1;
+        els.feedback.innerHTML = `<strong>正解です。</strong><br>${escapeHtml(q.explanation)}<div class="example">例文: ${escapeHtml(q.example)}</div>`;
+      } else {
+        state.wrong += 1;
+        saveMistakeWord(q);
+        els.feedback.innerHTML = `<strong>不正解です。</strong><br>正解: ${escapeHtml(q.meaning)}<br>${escapeHtml(q.explanation)}<div class="example">例文: ${escapeHtml(q.example)}</div>`;
+      }
+      els.feedback.classList.remove('hidden');
+      els.nextBtn.classList.remove('hidden');
+      updateStatus();
+    }
+
+    function saveMistakeWord(q) {
+      const existing = state.mistakes.find(m => m.word === q.word);
+      if (existing) {
+        existing.wrongCount += 1;
+        existing.lastWrongAt = new Date().toISOString();
+        existing.meaning = q.meaning;
+        existing.pos = q.pos;
+        existing.example = q.example;
+      } else {
+        state.mistakes.unshift({
+          word: q.word,
+          meaning: q.meaning,
+          pos: q.pos,
+          example: q.example,
+          wrongCount: 1,
+          lastWrongAt: new Date().toISOString()
+        });
+      }
+      state.mistakes.sort((a, b) => (b.wrongCount - a.wrongCount) || new Date(b.lastWrongAt) - new Date(a.lastWrongAt));
+      saveMistakes();
+    }
+
+    function goNext() {
+      state.currentIndex += 1;
+      renderQuestion();
+    }
+
+    function renderFinished() {
+      els.currentWord.textContent = '完了';
+      els.currentPos.textContent = state.source === 'ai' ? 'ChatGPTクイズ' : state.source === 'review' ? '復習モード' : 'ローカル単語帳';
+      els.promptText.textContent = '今回の結果です。';
+      els.choices.innerHTML = '';
+      els.feedback.classList.remove('hidden');
+      const accuracy = state.questions.length ? Math.round((state.correct / state.questions.length) * 100) : 0;
+      els.feedback.innerHTML = `
+        <strong>クイズ終了</strong><br>
+        正解 ${state.correct} / ${state.questions.length} 問（正答率 ${accuracy}%）<br>
+        不正解は復習タブに保存されています。
+      `;
+      els.nextBtn.classList.add('hidden');
+      els.restartBtn.classList.remove('hidden');
+      updateStatus();
+    }
+
+    function renderMistakes() {
+      els.mistakeList.innerHTML = '';
+      if (!state.mistakes.length) {
+        els.noMistakes.classList.remove('hidden');
+        return;
+      }
+      els.noMistakes.classList.add('hidden');
+      state.mistakes.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'mistake-item';
+        card.innerHTML = `
+          <div class="mistake-head">
+            <div>
+              <div class="mistake-word">${escapeHtml(item.word)} <span class="badge">×${item.wrongCount}</span></div>
+              <div class="mistake-meta">${escapeHtml(item.pos || '')} / ${escapeHtml(item.meaning)} / 最終ミス: ${formatDate(item.lastWrongAt)}</div>
+            </div>
+            <div class="btn-row">
+              <button class="secondary small" data-action="speak-word">単語</button>
+              <button class="secondary small" data-action="speak-example">例文</button>
+              <button class="secondary small" data-action="remove">削除</button>
+            </div>
+          </div>
+          <div class="example">例文: ${escapeHtml(item.example || '')}</div>
+        `;
+        card.querySelector('[data-action="speak-word"]').addEventListener('click', () => speakText(item.word));
+        card.querySelector('[data-action="speak-example"]').addEventListener('click', () => speakText(item.example || item.word));
+        card.querySelector('[data-action="remove"]').addEventListener('click', () => {
+          state.mistakes = state.mistakes.filter(m => m.word !== item.word);
+          saveMistakes();
+        });
+        els.mistakeList.appendChild(card);
+      });
+    }
+
+    function exportMistakes() {
+      const blob = new Blob([JSON.stringify(state.mistakes, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'toeic-mistakes.json';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function clearMistakes() {
+      if (!confirm('保存した苦手単語をすべて削除します。よろしいですか？')) return;
+      state.mistakes = [];
+      saveMistakes();
+    }
+
+    async function testConnection() {
+      saveSettingsFromForm(false);
+      if (!state.settings.backendUrl) {
+        alert('バックエンドURLを入力してください。');
+        return;
+      }
+      try {
+        els.testConnectionBtn.disabled = true;
+        els.testConnectionBtn.textContent = '確認中...';
+        const response = await fetch(state.settings.backendUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ test: true, count: 1 })
+        });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        if (data.ok || Array.isArray(data.questions)) {
+          alert('接続できました。');
+        } else {
+          alert('応答はありましたが、想定形式と少し違います。');
+        }
+      } catch (error) {
+        alert(`接続テストに失敗しました。\n${error.message}`);
+      } finally {
+        els.testConnectionBtn.disabled = false;
+        els.testConnectionBtn.textContent = '接続テスト';
+      }
+    }
+
+    function speakCurrent(type) {
+      const q = state.questions[state.currentIndex];
+      if (!q) return;
+      speakText(type === 'example' ? q.example : q.word);
+    }
+
+    function speakText(text) {
+      if (!('speechSynthesis' in window)) {
+        alert('このブラウザでは読み上げ機能が使えません。');
+        return;
+      }
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(text);
+      utterance.lang = 'en-US';
+      utterance.rate = Number(els.speechRate.value || 0.9);
+      const voice = state.voices[Number(els.voiceSelect.value || 0)];
+      if (voice) utterance.voice = voice;
+      window.speechSynthesis.speak(utterance);
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function formatDate(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+  </script>
+</body>
+</html>
